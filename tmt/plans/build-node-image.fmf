@@ -1,0 +1,45 @@
+summary: Build bink bootc and disk node images
+description: |
+    Clones bink (BINK_REPO at BINK_REF) and builds the bootc image and the
+    ostree disk image for KUBE_MINOR, like the build-node-images job of
+    bink's .github/workflows/integration-tests.yml. The disk build boots a
+    VM through bcvk, so the host needs /dev/kvm: nested virtualization on
+    x86_64, bare metal on aarch64 (no nested KVM on arm cloud VMs).
+
+provision:
+    hardware:
+        memory: ">= 8 GB"
+        disk:
+          - size: ">= 100 GB"
+        virtualization:
+            is-supported: true
+
+adjust:
+  - when: arch == aarch64
+    because: arm cloud VMs do not support nested KVM
+    provision+:
+        hardware+:
+            virtualization:
+                is-virtualized: false
+
+prepare:
+    how: install
+    package:
+      - git
+      - make
+      - podman
+
+environment:
+    BINK_REPO: https://github.com/bootc-dev/bink.git
+    BINK_REF: main
+    FEDORA_VERSION: "45"
+    KUBE_MINOR: "1.36"
+
+discover:
+    how: fmf
+    test:
+      - /tmt/tests/setup-host
+      - /tmt/tests/build-node-images
+
+execute:
+    how: tmt
