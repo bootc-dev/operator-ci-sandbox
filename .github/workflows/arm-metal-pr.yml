@@ -6,7 +6,7 @@ on:
     branches: [ main ]
 
 env:
-  AWS_REGION: "us-east-1" # Change to your target AWS Region
+  AWS_REGION: "us-east-1"
   INSTANCE_TYPE: "c7g.metal"
 
 permissions:
@@ -15,7 +15,6 @@ permissions:
 
 jobs:
   launch-arm-metal:
-    # Only run when a maintainer adds the 'run-arm-ci' label
     if: github.event.label.name == 'run-arm-ci'
     environment: aws-ci
     runs-on: ubuntu-latest
@@ -37,6 +36,7 @@ jobs:
         run: aws sts get-caller-identity
 
       - name: Launch ARM bare metal instance
+        id: ec2
         run: |
           AMI_ID=$(aws ssm get-parameter \
             --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64 \
@@ -49,6 +49,18 @@ jobs:
             --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=github-arm-metal}]' \
             --query "Instances[0].InstanceId" --output text)
 
+          echo "instance_id=$INSTANCE_ID" >> "$GITHUB_OUTPUT"
           echo "Launched instance: $INSTANCE_ID"
+
           aws ec2 wait instance-running --instance-ids "$INSTANCE_ID"
           echo "Instance $INSTANCE_ID is now running."
+
+      # Add your PR build/test steps here against ${{ steps.ec2.outputs.instance_id }}
+
+      - name: Terminate ARM bare metal instance
+        if: always() && steps.ec2.outputs.instance_id != ''
+        run: |
+          echo "Terminating instance ${{ steps.ec2.outputs.instance_id }}..."
+          aws ec2 terminate-instances --instance-ids "${{ steps.ec2.outputs.instance_id }}"
+          aws ec2 wait instance-terminated --instance-ids "${{ steps.ec2.outputs.instance_id }}"
+          echo "Instance ${{ steps.ec2.outputs.instance_id }} terminated."
