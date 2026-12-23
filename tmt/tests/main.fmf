@@ -1,0 +1,14 @@
+framework: shell
+tag: [bink]
+
+/setup-host:
+    summary: Check host and clone bink
+    test: ./setup-host.sh
+    order: 10
+    duration: 30m
+
+/build-node-images:
+    summary: Build bootc and disk node images
+    test: ./build-node-images.sh
+    order: 20
+    duration: 3h

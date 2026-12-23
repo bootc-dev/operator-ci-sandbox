@@ -1,0 +1,8 @@
+jobs:
+  - job: tests
+    trigger: pull_request
+    skip_build: true
+    targets:
+      # TODO: add fedora-latest-stable-aarch64 once x86_64 is green
+      - fedora-latest-stable-x86_64
+    tmt_plan: /tmt/plans/build-node-image
